@@ -664,3 +664,42 @@ footer {
 #logout-button:hover {
   background-color: rgba(255, 255, 255, 0.3);
 }
+
+.announcement-banner {
+  background-color: #8b3a3c;
+  color: white;
+  text-align: center;
+  padding: 15px;
+  font-weight: bold;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.banner-close {
+  background: none;
+  border: none;
+  color: white;
+  font-size: 24px;
+  cursor: pointer;
+  padding: 0;
+  margin-left: 10px;
+  line-height: 1;
+}
+
+.banner-close:hover {
+  opacity: 0.8;
+}
+
+@media (max-width: 768px) {
+  .announcement-banner {
+    padding: 12px;
+    font-size: 14px;
+  }
+
+  .banner-close {
+    font-size: 20px;
+  }
+}
