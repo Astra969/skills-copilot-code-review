@@ -12,10 +12,7 @@
     />
   </head>
   <body>
-  <div class="announcement-banner" role="alert" aria-live="polite" aria-label="Important announcement">
-    <span aria-hidden="true">📢</span> Activity registration is open until the end of the month. Don't lose your spot!
-    <button class="banner-close" aria-label="Close announcement" onclick="this.parentElement.style.display='none';">×</button>
-  </div>
+  <div id="announcements-container"></div>
     <header>
       <h1>Mergington High School</h1>
       <h2>Extracurricular Activities</h2>
@@ -27,6 +24,10 @@
           </button>
           <div id="user-info" class="hidden">
             <span id="display-name"></span>
+            <button id="announcements-button" class="icon-button hidden" aria-label="Manage announcements">
+              <span>📢</span>
+              <span>Announcements</span>
+            </button>
             <button id="logout-button">Logout</button>
           </div>
         </div>
@@ -135,6 +136,43 @@
           <button type="submit">Login</button>
         </form>
         <div id="login-message" class="hidden message"></div>
+      </div>
+    </div>
+
+    <!-- Announcements Management Modal -->
+    <div id="announcements-modal" class="modal hidden">
+      <div class="modal-content announcements-modal-content">
+        <span class="close-announcements-modal">&times;</span>
+        <h3>Manage Announcements</h3>
+        
+        <!-- Add New Announcement Form -->
+        <div class="announcements-section">
+          <h4>Add New Announcement</h4>
+          <form id="add-announcement-form">
+            <div class="form-group">
+              <label for="announcement-message">Message:</label>
+              <textarea id="announcement-message" required placeholder="Enter announcement message..." rows="3"></textarea>
+            </div>
+            <div class="form-group">
+              <label for="announcement-start-date">Start Date (Optional):</label>
+              <input type="datetime-local" id="announcement-start-date" />
+            </div>
+            <div class="form-group">
+              <label for="announcement-expiration-date">Expiration Date (Required):</label>
+              <input type="datetime-local" id="announcement-expiration-date" required />
+            </div>
+            <button type="submit" class="btn-primary">Add Announcement</button>
+          </form>
+          <div id="announcement-form-message" class="hidden message"></div>
+        </div>
+
+        <!-- List of Announcements -->
+        <div class="announcements-section">
+          <h4>All Announcements</h4>
+          <div id="announcements-list">
+            <p>Loading announcements...</p>
+          </div>
+        </div>
       </div>
     </div>
 
