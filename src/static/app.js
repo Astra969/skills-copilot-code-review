@@ -866,3 +866,223 @@ document.addEventListener("DOMContentLoaded", () => {
   initializeFilters();
   fetchActivities();
 });
+
+// ============ ANNOUNCEMENTS FUNCTIONALITY ============
+
+async function fetchAnnouncements() {
+  try {
+    const response = await fetch("/announcements");
+    if (response.ok) {
+      const announcements = await response.json();
+      displayAnnouncements(announcements);
+    }
+  } catch (error) {
+    console.error("Error fetching announcements:", error);
+  }
+}
+
+function displayAnnouncements(announcements) {
+  const container = document.getElementById("announcements-container");
+  container.innerHTML = "";
+
+  announcements.forEach(ann => {
+    const banner = document.createElement("div");
+    banner.className = "announcement-banner";
+    banner.setAttribute("role", "alert");
+    banner.setAttribute("aria-live", "polite");
+    banner.textContent = ann.message;
+    container.appendChild(banner);
+  });
+}
+
+// Announcements button
+const announcementsButton = document.getElementById("announcements-button");
+const announcementsModal = document.getElementById("announcements-modal");
+const closeAnnouncementsModal = document.querySelector(".close-announcements-modal");
+const addAnnouncementForm = document.getElementById("add-announcement-form");
+const announcementsList = document.getElementById("announcements-list");
+
+announcementsButton.addEventListener("click", () => {
+  announcementsModal.classList.remove("hidden");
+  loadAllAnnouncements();
+});
+
+closeAnnouncementsModal.addEventListener("click", () => {
+  announcementsModal.classList.add("hidden");
+});
+
+announcementsModal.addEventListener("click", (event) => {
+  if (event.target === announcementsModal) {
+    announcementsModal.classList.add("hidden");
+  }
+});
+
+addAnnouncementForm.addEventListener("submit", async (event) => {
+  event.preventDefault();
+
+  const message = document.getElementById("announcement-message").value;
+  const startDate = document.getElementById("announcement-start-date").value;
+  const expirationDate = document.getElementById("announcement-expiration-date").value;
+
+  if (!message || !expirationDate) {
+    showAnnouncementMessage("All required fields must be filled", "error");
+    return;
+  }
+
+  try {
+    const payload = {
+      message,
+      expiration_date: expirationDate
+    };
+
+    if (startDate) {
+      payload.start_date = startDate;
+    }
+
+    const response = await fetch("/announcements", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "X-Username": currentUser.username
+      },
+      body: JSON.stringify(payload)
+    });
+
+    if (response.ok) {
+      showAnnouncementMessage("Announcement created successfully", "success");
+      addAnnouncementForm.reset();
+      loadAllAnnouncements();
+      fetchAnnouncements();
+    } else {
+      const error = await response.json();
+      showAnnouncementMessage(error.detail || "Failed to create announcement", "error");
+    }
+  } catch (error) {
+    showAnnouncementMessage("Error creating announcement", "error");
+    console.error("Error:", error);
+  }
+});
+
+async function loadAllAnnouncements() {
+  try {
+    const response = await fetch("/announcements/admin/all", {
+      headers: {
+        "X-Username": currentUser.username
+      }
+    });
+    if (response.ok) {
+      const announcements = await response.json();
+      displayAllAnnouncements(announcements);
+    }
+  } catch (error) {
+    console.error("Error loading announcements:", error);
+  }
+}
+
+function displayAllAnnouncements(announcements) {
+  announcementsList.innerHTML = "";
+
+  if (announcements.length === 0) {
+    announcementsList.innerHTML = "<p>No announcements yet.</p>";
+    return;
+  }
+
+  announcements.forEach(ann => {
+    const item = document.createElement("div");
+    item.className = "announcement-item";
+    
+    const startDate = new Date(ann.start_date).toLocaleString();
+    const expDate = new Date(ann.expiration_date).toLocaleString();
+
+    // Create content div
+    const content = document.createElement("div");
+    content.className = "announcement-item-content";
+    
+    // Create message div - use textContent to prevent XSS
+    const message = document.createElement("div");
+    message.className = "announcement-item-message";
+    message.textContent = ann.message;
+    
+    // Create dates div
+    const dates = document.createElement("div");
+    dates.className = "announcement-item-dates";
+    dates.innerHTML = `<span>📅 Start: ${startDate}</span><span>⏰ Expires: ${expDate}</span>`;
+    
+    content.appendChild(message);
+    content.appendChild(dates);
+    
+    // Create actions div
+    const actions = document.createElement("div");
+    actions.className = "announcement-item-actions";
+    
+    // Create delete button with event listener (not inline onclick)
+    const deleteBtn = document.createElement("button");
+    deleteBtn.className = "btn-delete";
+    deleteBtn.textContent = "Delete";
+    deleteBtn.dataset.announcementId = ann.id;
+    deleteBtn.addEventListener("click", async () => {
+      await deleteAnnouncement(ann.id);
+    });
+    
+    actions.appendChild(deleteBtn);
+    item.appendChild(content);
+    item.appendChild(actions);
+    
+    announcementsList.appendChild(item);
+  });
+}
+
+async function deleteAnnouncement(announcementId) {
+  if (!confirm("Are you sure you want to delete this announcement?")) {
+    return;
+  }
+
+  try {
+    const response = await fetch(`/announcements/${announcementId}`, {
+      method: "DELETE",
+      headers: {
+        "X-Username": currentUser.username
+      }
+    });
+
+    if (response.ok) {
+      showAnnouncementMessage("Announcement deleted successfully", "success");
+      loadAllAnnouncements();
+      fetchAnnouncements();
+    } else {
+      const error = await response.json();
+      showAnnouncementMessage(error.detail || "Failed to delete announcement", "error");
+    }
+  } catch (error) {
+    showAnnouncementMessage("Error deleting announcement", "error");
+    console.error("Error:", error);
+  }
+}
+
+function showAnnouncementMessage(text, type) {
+  const messageDiv = document.getElementById("announcement-form-message");
+  messageDiv.textContent = text;
+  messageDiv.className = `message ${type}`;
+  messageDiv.classList.remove("hidden");
+
+  setTimeout(() => {
+    messageDiv.classList.add("hidden");
+  }, 5000);
+}
+
+// Update authentication check to show announcements button
+const originalCheckAuthentication = window.checkAuthentication;
+window.checkAuthentication = async function() {
+  const result = await originalCheckAuthentication();
+  
+  if (currentUser) {
+    announcementsButton.classList.remove("hidden");
+  } else {
+    announcementsButton.classList.add("hidden");
+  }
+  
+  return result;
+};
+
+// Fetch announcements on load
+fetchAnnouncements();
